@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ne">
+<head>
+    <meta charset="UTF-8">
+    <title>इन्धन कुपन अभिलेख</title>
+    <link href="https://fonts.googleapis.com/css2?family=Kalimati&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Kalimati', Arial, sans-serif; }
+        .container { max-width: 900px; margin: 0 auto; }
+        .nav { margin: 20px 0; }
+        .nav a { text-decoration: none; background: #eee; color: #222; padding: 8px 18px; border-radius: 5px; margin-right: 10px; font-weight: bold; }
+        .nav a:hover { background: #d4eaff; }
+        table { border-collapse: collapse; width: 100%; margin-top: 20px; }
+        th, td { border: 1px solid #333; padding: 8px; text-align: left; }
+        th { background: #eee; }
+        .actions button { margin-right: 5px; }
+        .search-section { margin-bottom: 20px; }
+        .error { color: red; font-weight: bold; }
+    </style>
+    <script>
+        let records = [];
+        let editIdx = null;
+
+        function loadRecords() {
+            const data = localStorage.getItem('fuelRecords');
+            records = data ? JSON.parse(data) : [];
+            renderTable(records);
+        }
+
+        function renderTable(data) {
+            const tbody = data.map((rec, idx) => `
+                <tr>
+                    <td>${rec.couponNum || ''}</td>
+                    <td>${rec.name || ''}</td>
+                    <td>${rec.fuelType || ''}</td>
+                    <td>
+                        ${rec.fuelType === 'पेट्रोल'
+                            ? (rec.fuel || '')
+                            : (rec.dieselLitre || '')
+                        }
+                    </td>
+                    <td>${rec.bike || ''}</td>
+                    <td>${rec.bill || ''}</td>
+                    <td>${rec.licence || ''}</td>
+                    <td>${rec.month || ''}</td>
+                    <td>${rec.date || ''}</td>
+                    <td>
+                        <button onclick="editRecord(${idx})">Edit</button>
+                        <button onclick="deleteRecord(${idx})">Delete</button>
+                    </td>
+                </tr>
+                ${rec.fuelType === 'डिजेल' ? `
+                <tr>
+                    <td colspan="10" style="background:#f9f9f9;">
+                        <strong>कारण:</strong> ${rec.reason || ''} &nbsp; 
+                        <strong>योजना:</strong> ${rec.plan || ''} &nbsp; 
+                        <strong>नगर/वडा नं:</strong> ${rec.ward || ''}
+                    </td>
+                </tr>
+                ` : ''}
+            `).join('');
+            document.getElementById('recordTableBody').innerHTML = tbody;
+        }
+
+        function searchRecords() {
+            const q = document.getElementById('search').value.trim();
+            if (!q) {
+                renderTable(records);
+                return;
+            }
+            const filtered = records.filter(r =>
+                (r.couponNum || '').includes(q) ||
+                (r.name || '').includes(q) ||
+                (r.bike || '').includes(q) ||
+                (r.bill || '').includes(q) ||
+                (r.licence || '').includes(q) ||
+                (r.month || '').includes(q) ||
+                (r.reason || '').includes(q) ||
+                (r.plan || '').includes(q) ||
+                (r.ward || '').includes(q)
+            );
+            renderTable(filtered);
+        }
+
+        function editRecord(idx) {
+            const pass = prompt('संशोधन गर्न पासवर्ड राख्नुहोस्:');
+            if (pass !== 'abcxyz') {
+                document.getElementById('message').innerHTML = '<div class="error">पासवर्ड गलत छ!</div>';
+                return;
+            }
+            editIdx = idx;
+            const rec = records[idx];
+            document.getElementById('editName').value = rec.name || '';
+            document.getElementById('editBike').value = rec.bike || '';
+            document.getElementById('editBill').value = rec.bill || '';
+            document.getElementById('editLicence').value = rec.licence || '';
+            document.getElementById('editMonth').value = rec.month || '';
+            document.getElementById('editFuelType').value = rec.fuelType || '';
+            document.getElementById('editFuel').value = rec.fuelType === 'पेट्रोल' ? (rec.fuel || '') : (rec.dieselLitre || '');
+            document.getElementById('editReason').value = rec.reason || '';
+            document.getElementById('editPlan').value = rec.plan || '';
+            document.getElementById('editWard').value = rec.ward || '';
+            document.getElementById('editModal').style.display = 'block';
+            handleEditFuelTypeChange();
+        }
+
+        function saveEdit() {
+            if (editIdx === null) return;
+            records[editIdx].name = document.getElementById('editName').value;
+            records[editIdx].bike = document.getElementById('editBike').value;
+            records[editIdx].bill = document.getElementById('editBill').value;
+            records[editIdx].licence = document.getElementById('editLicence').value;
+            records[editIdx].month = document.getElementById('editMonth').value;
+            records[editIdx].fuelType = document.getElementById('editFuelType').value;
+            if (records[editIdx].fuelType === 'पेट्रोल') {
+                records[editIdx].fuel = document.getElementById('editFuel').value;
+                records[editIdx].dieselLitre = '';
+                records[editIdx].reason = '';
+                records[editIdx].plan = '';
+                records[editIdx].ward = '';
+            } else {
+                records[editIdx].dieselLitre = document.getElementById('editFuel').value;
+                records[editIdx].fuel = '';
+                records[editIdx].reason = document.getElementById('editReason').value;
+                records[editIdx].plan = document.getElementById('editPlan').value;
+                records[editIdx].ward = document.getElementById('editWard').value;
+            }
+            localStorage.setItem('fuelRecords', JSON.stringify(records));
+            document.getElementById('editModal').style.display = 'none';
+            renderTable(records);
+        }
+
+        function handleEditFuelTypeChange() {
+            const fuelType = document.getElementById('editFuelType').value;
+            document.getElementById('editDieselFields').style.display = fuelType === 'डिजेल' ? 'block' : 'none';
+        }
+
+        function deleteRecord(idx) {
+            records.splice(idx, 1);
+            localStorage.setItem('fuelRecords', JSON.stringify(records));
+            renderTable(records);
+        }
+
+        function downloadRecords() {
+            const csv = [
+                ['कुपन नं', 'नाम', 'इन्धनको प्रकार', 'लिटर', 'सवारी नं', 'बिलबुक नं', 'लाइसेन्स नं', 'महिना', 'मिति', 'कारण', 'योजना', 'नगर/वडा नं'],
+                ...records.map(r => [
+                    r.couponNum || '', r.name || '', r.fuelType || '', r.fuelType === 'पेट्रोल' ? (r.fuel || '') : (r.dieselLitre || ''),
+                    r.bike || '', r.bill || '', r.licence || '', r.month || '', r.date || '', r.reason || '', r.plan || '', r.ward || ''
+                ])
+            ].map(e => e.join(",")).join("\n");
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'fuel-coupon-records.csv';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function printRecords() {
+            window.print();
+        }
+
+        window.onload = loadRecords;
+    </script>
+</head>
+<body>
+    <div class="container">
+        <div class="nav">
+            <a href="fuel-request.html">माग फाराम</a>
+         
+            <a href="fuel-record.html">अभिलेख</a>
+        </div>
+        <h1 style="text-align:center;">इन्धन कुपन अभिलेख</h1>
+        <div class="search-section">
+            <input type="text" id="search" placeholder="खोज्नुहोस्..." oninput="searchRecords()">
+            <button onclick="downloadRecords()">डाउनलोड गर्नुहोस्</button>
+            <button onclick="printRecords()">प्रिन्ट गर्नुहोस्</button>
+        </div>
+        <div id="message"></div>
+        <table>
+            <thead>
+                <tr>
+                    <th>कुपन नं</th>
+                    <th>नाम</th>
+                    <th>इन्धनको प्रकार</th>
+                    <th>लिटर</th>
+                    <th>सवारी नं</th>
+                    <th>बिलबुक नं</th>
+                    <th>लाइसेन्स नं</th>
+                    <th>महिना</th>
+                    <th>मिति</th>
+                    <th>कार्य</th>
+                </tr>
+            </thead>
+            <tbody id="recordTableBody"></tbody>
+        </table>
+        <!-- Edit Modal -->
+        <div id="editModal" style="display:none; position:fixed; top:20%; left:30%; background:#fff; border:1px solid #333; padding:20px; z-index:1000;">
+            <h3>रेकर्ड संशोधन</h3>
+            <label>नाम: <input type="text" id="editName"></label><br>
+            <label>सवारी नं: <input type="text" id="editBike"></label><br>
+            <label>बिलबुक नं: <input type="text" id="editBill"></label><br>
+            <label>लाइसेन्स नं: <input type="text" id="editLicence"></label><br>
+            <label>महिना: <input type="text" id="editMonth"></label><br>
+            <label>इन्धनको प्रकार: 
+                <select id="editFuelType" onchange="handleEditFuelTypeChange()">
+                    <option value="पेट्रोल">पेट्रोल</option>
+                    <option value="डिजेल">डिजेल</option>
+                </select>
+            </label><br>
+            <label>लिटर: <input type="text" id="editFuel"></label><br>
+            <div id="editDieselFields" style="display:none;">
+                <label>कारण: <input type="text" id="editReason"></label><br>
+                <label>योजना: <input type="text" id="editPlan"></label><br>
+                <label>नगर/वडा नं: <input type="text" id="editWard"></label><br>
+            </div>
+            <button onclick="saveEdit()">सेभ गर्नुहोस्</button>
+            <button onclick="document.getElementById('editModal').style.display='none'">बन्द गर्नुहोस्</button>
+        </div>
+    </div>
+</body>
+</html>
+

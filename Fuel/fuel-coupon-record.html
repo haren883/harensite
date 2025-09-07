@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ne">
+<head>
+    <meta charset="UTF-8">
+    <title>इन्धन कुपन अभिलेख</title>
+    <link href="https://fonts.googleapis.com/css2?family=Kalimati&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Kalimati', Arial, sans-serif; }
+        table { border-collapse: collapse; width: 100%; margin-top: 20px; }
+        th, td { border: 1px solid #333; padding: 8px; text-align: left; vertical-align: top; }
+        th { background: #eee; }
+        .actions button { margin-right: 5px; }
+        .form-section { margin-bottom: 20px; }
+        .coupon-header {
+            text-align: center;
+            font-size: 1.3em;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .municipality {
+            text-align: center;
+            font-size: 1.1em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        .fiscal-year {
+            text-align: center;
+            font-size: 1em;
+            margin-bottom: 10px;
+        }
+        .pump-name {
+            text-align: center;
+            font-size: 1.1em;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .coupon-num {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #222;
+            background: #eee;
+            padding: 5px 15px;
+            border-radius: 5px;
+            display: inline-block;
+            margin-bottom: 10px;
+            float: right;
+        }
+        .clearfix { clear: both; }
+        .sign-section {
+            margin-top: 30px;
+            text-align: right;
+            font-size: 1.1em;
+            font-weight: bold;
+        }
+        .record-coupon {
+            min-width: 350px;
+            max-width: 400px;
+            margin: 0 auto;
+        }
+    </style>
+    <script>
+        let records = [];
+
+        function addRecord() {
+            const name = document.getElementById('name').value;
+            const bike = document.getElementById('bike').value;
+            const bill = document.getElementById('bill').value;
+            const licence = document.getElementById('licence').value;
+            const month = document.getElementById('month').value;
+            const couponNum = document.getElementById('couponNum').value;
+            const date = document.getElementById('date').value;
+            const fuel = document.getElementById('fuel').value;
+
+            records.push({ name, bike, bill, licence, month, couponNum, date, fuel });
+            renderTable();
+            clearForm();
+        }
+
+        function clearForm() {
+            document.getElementById('name').value = '';
+            document.getElementById('bike').value = '';
+            document.getElementById('bill').value = '';
+            document.getElementById('licence').value = '';
+            document.getElementById('month').value = '';
+            document.getElementById('couponNum').value = '';
+            document.getElementById('date').value = '';
+            document.getElementById('fuel').value = '१० लिटर';
+        }
+
+        function renderTable() {
+            const tbody = records.map((rec, idx) => `
+                <tr>
+                    <td>
+                        <div class="record-coupon">
+                            <div class="coupon-header">इन्धन कुपन</div>
+                            <div class="municipality">शिखर नगरपालिका डोटी</div>
+                            <div class="fiscal-year">आ.ब. ०८२।८३</div>
+                            <div class="pump-name">श्री पेट्रोल पम्प डोटी</div>
+                            <div class="coupon-num">कुपन नं. ${rec.couponNum}</div>
+                            <div class="clearfix"></div>
+                            <div><strong>नाम:</strong> ${rec.name}</div>
+                            <div><strong>मोटर साइकल नं:</strong> ${rec.bike}</div>
+                            <div><strong>बिलबुक नं:</strong> ${rec.bill}</div>
+                            <div><strong>लाइसेन्स नं:</strong> ${rec.licence}</div>
+                            <div><strong>मिति (नेपाली):</strong> ${rec.date}</div>
+                            <div><strong>महिना:</strong> ${rec.month}</div>
+                            <div><strong>इन्धन:</strong> ${rec.fuel}</div>
+                            <div class="sign-section">सहिगर्ने: जिन्सी शाखा</div>
+                        </div>
+                    </td>
+                    <td class="actions">
+                        <button onclick="editRecord(${idx})">Edit</button>
+                        <button onclick="deleteRecord(${idx})">Delete</button>
+                    </td>
+                </tr>
+            `).join('');
+            document.getElementById('recordTableBody').innerHTML = tbody;
+        }
+
+        function editRecord(idx) {
+            const rec = records[idx];
+            document.getElementById('name').value = rec.name;
+            document.getElementById('bike').value = rec.bike;
+            document.getElementById('bill').value = rec.bill;
+            document.getElementById('licence').value = rec.licence;
+            document.getElementById('month').value = rec.month;
+            document.getElementById('couponNum').value = rec.couponNum;
+            document.getElementById('date').value = rec.date;
+            document.getElementById('fuel').value = rec.fuel;
+            records.splice(idx, 1);
+            renderTable();
+        }
+
+        function deleteRecord(idx) {
+            records.splice(idx, 1);
+            renderTable();
+        }
+
+        function saveRecords() {
+            localStorage.setItem('fuelRecords', JSON.stringify(records));
+            alert('रेकर्ड सुरक्षित भयो!');
+        }
+
+        function loadRecords() {
+            const data = localStorage.getItem('fuelRecords');
+            if (data) {
+                records = JSON.parse(data);
+                renderTable();
+            }
+        }
+
+        function downloadRecords() {
+            const csv = [
+                ['नाम', 'मोटर साइकल नं', 'बिलबुक नं', 'लाइसेन्स नं', 'महिना', 'कुपन नं', 'मिति', 'इन्धन'],
+                ...records.map(r => [r.name, r.bike, r.bill, r.licence, r.month, r.couponNum, r.date, r.fuel])
+            ].map(e => e.join(",")).join("\n");
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'fuel-coupon-records.csv';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function printRecords() {
+            window.print();
+        }
+
+        window.onload = loadRecords;
+    </script>
+</head>
+<body>
+    <h1 style="font-family: 'Kalimati', Arial, sans-serif;">इन्धन कुपन अभिलेख</h1>
+    <div class="form-section">
+        <label>नाम: <input type="text" id="name"></label>
+        <label>मोटर साइकल नं: <input type="text" id="bike"></label>
+        <label>बिलबुक नं: <input type="text" id="bill"></label>
+        <label>लाइसेन्स नं: <input type="text" id="licence"></label>
+        <label>महिना: <input type="text" id="month"></label>
+        <label>कुपन नं: <input type="text" id="couponNum" style="font-size:1.2em;font-weight:bold;color:#222;background:#eee;"></label>
+        <label>मिति (नेपाली): <input type="text" id="date"></label>
+        <label>इन्धन:
+            <select id="fuel">
+                <option value="१० लिटर">१० लिटर</option>
+                <option value="५ लिटर">५ लिटर</option>
+            </select>
+        </label>
+        <button onclick="addRecord()">थप्नुहोस्</button>
+        <button onclick="clearForm()">खाली गर्नुहोस्</button>
+    </div>
+    <div>
+        <button onclick="saveRecords()">सेभ गर्नुहोस्</button>
+        <button onclick="downloadRecords()">डाउनलोड गर्नुहोस्</button>
+        <button onclick="printRecords()">प्रिन्ट गर्नुहोस्</button>
+    </div>
+    <table>
+        <thead>
+            <tr>
+                <th>कुपन विवरण</th>
+                <th>कार्यहरू</th>
+            </tr>
+        </thead>
+        <tbody id="recordTableBody"></tbody>
+    </table>
+</body>
+</html>

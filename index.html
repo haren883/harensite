@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="ne">
+<head>
+    <meta charset="UTF-8">
+    <title>इन्धन माग फाराम</title>
+    <link href="https://fonts.googleapis.com/css2?family=Kalimati&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Kalimati', Arial, sans-serif;
+            background: linear-gradient(120deg, #e0f7fa 0%, #fffde4 100%);
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 700px;
+            margin: 30px auto;
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+            padding: 30px 40px;
+        }
+        .nav {
+            margin: 20px 0 30px 0;
+            text-align: center;
+        }
+        .nav a {
+            text-decoration: none;
+            background: #0097a7;
+            color: #fff;
+            padding: 8px 18px;
+            border-radius: 5px;
+            margin-right: 10px;
+            font-weight: bold;
+            transition: background 0.2s;
+        }
+        .nav a:hover {
+            background: #00796b;
+        }
+        h1 {
+            text-align: center;
+            color: #00796b;
+            margin-bottom: 25px;
+        }
+        .form-section {
+            margin-bottom: 20px;
+        }
+        .form-section label {
+            display: block;
+            margin-bottom: 12px;
+            color: #333;
+            font-size: 1.05em;
+        }
+        .form-section input,
+        .form-section select {
+            margin-left: 10px;
+            margin-bottom: 6px;
+            padding: 6px 10px;
+            border-radius: 4px;
+            border: 1px solid #b2dfdb;
+            font-size: 1em;
+            background: #f1f8e9;
+            transition: border 0.2s;
+        }
+        .form-section input:focus,
+        .form-section select:focus {
+            border: 1.5px solid #0097a7;
+            outline: none;
+        }
+        .order-section {
+            margin-top: 20px;
+        }
+        .success, .error {
+            font-weight: bold;
+            margin-bottom: 10px;
+            padding: 8px 12px;
+            border-radius: 5px;
+        }
+        .success { color: #388e3c; background: #e8f5e9; }
+        .error { color: #d32f2f; background: #ffebee; }
+        .readonly {
+            background: #e0e0e0;
+            color: #666;
+        }
+        #approveSection {
+            margin-top: 18px;
+            background: #fce4ec;
+            padding: 12px 18px;
+            border-radius: 6px;
+        }
+        button {
+            background: #00796b;
+            color: #fff;
+            border: none;
+            border-radius: 5px;
+            padding: 8px 18px;
+            font-size: 1em;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: background 0.2s;
+        }
+        button:hover {
+            background: #0097a7;
+        }
+    </style>
+    <script>
+        let requestNum = Number(localStorage.getItem('requestNum') || 1);
+
+        function fillDateDropdowns() {
+            // वर्ष
+            const yearSelect = document.getElementById('year');
+            ['२०८२', '२०८३', '२०८४'].forEach(y => {
+                const opt = document.createElement('option');
+                opt.value = y;
+                opt.text = y;
+                yearSelect.appendChild(opt);
+            });
+            // महिना
+            const months = ['श्रावण', 'भदौ', 'आश्विन', 'कार्तिक', 'मंसिर', 'पौष', 'माघ', 'फाल्गुण', 'चैत्र', 'वैशाख', 'जेठ', 'असार'];
+            const monthSelect = document.getElementById('month');
+            months.forEach(m => {
+                const opt = document.createElement('option');
+                opt.value = m;
+                opt.text = m;
+                monthSelect.appendChild(opt);
+            });
+            // गते
+            const dateSelect = document.getElementById('date');
+            for(let i=1; i<=32; i++) {
+                const opt = document.createElement('option');
+                opt.value = i;
+                opt.text = i;
+                dateSelect.appendChild(opt);
+            }
+        }
+
+        function handleFuelTypeChange() {
+            const fuelType = document.getElementById('fuelType').value;
+            document.getElementById('petrolFields').style.display = fuelType === 'पेट्रोल' ? 'block' : 'none';
+            document.getElementById('dieselFields').style.display = fuelType === 'डिजेल' ? 'block' : 'none';
+        }
+
+        function handleForm(e) {
+            e.preventDefault();
+            const name = document.getElementById('name').value.trim();
+            const vehicleType = document.getElementById('vehicleType').value;
+            const bike = document.getElementById('bike').value.trim();
+            const bill = document.getElementById('bill').value.trim();
+            const licence = document.getElementById('licence').value.trim();
+            const year = document.getElementById('year').value;
+            const month = document.getElementById('month').value;
+            const dateNep = document.getElementById('date').value;
+            const fuelType = document.getElementById('fuelType').value;
+            const orderBy = document.getElementById('orderBy').value.trim();
+
+            let fuel = '';
+            let dieselLitre = '';
+            let reason = '';
+            let plan = '';
+            let ward = '';
+
+            if (!name || !vehicleType || !bike || !bill || !licence || !year || !month || !dateNep || !orderBy) {
+                showError('सबै अनिवार्य फिल्डहरू भर्नुहोस्।');
+                return;
+            }
+
+            if (fuelType === 'पेट्रोल') {
+                fuel = document.getElementById('petrolLitre').value;
+                if (!fuel) {
+                    showError('पेट्रोलको मात्रा छान्नुहोस्।');
+                    return;
+                }
+            } else {
+                dieselLitre = document.getElementById('dieselLitre').value.trim();
+                reason = document.getElementById('dieselReason').value.trim();
+                plan = document.getElementById('dieselPlan').value.trim();
+                ward = document.getElementById('dieselWard').value.trim();
+                if (!dieselLitre || !reason || !plan || !ward) {
+                    showError('डिजेलका सबै फिल्डहरू अनिवार्य छन्।');
+                    return;
+                }
+            }
+
+            // माग फाराम नम्बर अटो जेनरेट
+            const requestNo = "REQ-" + requestNum;
+            document.getElementById('requestNo').value = requestNo;
+
+            // माग फाराम डेटा localStorage मा राख्ने
+            const request = { requestNo, name, vehicleType, bike, bill, licence, year, month, dateNep, fuelType, fuel, dieselLitre, reason, plan, ward, orderBy, approved: false };
+            localStorage.setItem('fuelRequest', JSON.stringify(request));
+            localStorage.setItem('requestNum', requestNum + 1);
+            showSuccess('माग फाराम सुरक्षित भयो। स्वीकृत गर्न माग फाराम नम्बर पासवर्डमा राख्नुहोस्।');
+            document.getElementById('approveSection').style.display = 'block';
+        }
+
+        function showError(msg) {
+            document.getElementById('message').innerHTML = '<div class="error">' + msg + '</div>';
+        }
+        function showSuccess(msg) {
+            document.getElementById('message').innerHTML = '<div class="success">' + msg + '</div>';
+        }
+
+        function approveRequest() {
+            let request = JSON.parse(localStorage.getItem('fuelRequest'));
+            const pass = document.getElementById('approvePass').value.trim();
+            if (request && pass === request.requestNo) {
+                request.approved = true;
+                localStorage.setItem('fuelRequest', JSON.stringify(request));
+                window.location.href = "fuel-coupon.html";
+            } else {
+                showError('माग फाराम नम्बर सही राख्नुहोस्।');
+            }
+        }
+
+        window.onload = fillDateDropdowns;
+    </script>
+</head>
+<body>
+    <div class="container">
+        <div class="nav">
+            <a href="fuel-request.html">माग फाराम</a>
+         
+            <a href="index.html">अभिलेख</a>
+        </div>
+        <h1>इन्धन माग फाराम</h1>
+        <form class="form-section" onsubmit="handleForm(event)">
+            <label>माग फाराम नम्बर: <input type="text" id="requestNo" class="readonly" readonly></label>
+            <label>नाम: <input type="text" id="name" required></label>
+            <label>सवारी साधनको प्रकार:
+                <select id="vehicleType" required>
+                    <option value="">छान्नुहोस्</option>
+                    <option value="मोटरसाइकल">मोटरसाइकल</option>
+                    <option value="जिप">जिप</option>
+                    <option value="एम्बुलेन्स">एम्बुलेन्स</option>
+                    <option value="बस २००५">बस २००५</option>
+                    <option value="बस २००६">बस २००६</option>
+                    <option value="ट्रिपर">ट्रिपर</option>
+                    <option value="जे.सि.भि." >जे.सि.भि.</option>
+                    <option value="भाडाको गाडी">भाडाको गाडी</option>
+                </select>
+            </label>
+            <label>सवारी नं (अनिवार्य): <input type="text" id="bike" required></label>
+            <label>बिलबुक नं (अनिवार्य): <input type="text" id="bill" required></label>
+            <label>लाइसेन्स नं (अनिवार्य): <input type="text" id="licence" required></label>
+            <label>वर्ष: <select id="year"></select></label>
+            <label>महिना: <select id="month"></select></label>
+            <label>गते: <select id="date"></select></label>
+            <label>इन्धनको प्रकार:
+                <select id="fuelType" onchange="handleFuelTypeChange()">
+                    <option value="पेट्रोल">पेट्रोल</option>
+                    <option value="डिजेल">डिजेल</option>
+                </select>
+            </label>
+            <div id="petrolFields">
+                <label>इन्धन:
+                    <select id="petrolLitre">
+                        <option value="१० लिटर">१० लिटर</option>
+                        <option value="५ लिटर">५ लिटर</option>
+                    </select>
+                </label>
+            </div>
+            <div id="dieselFields" style="display:none;">
+                <label>लिटर: <input type="text" id="dieselLitre"></label>
+                <label>कारण: <input type="text" id="dieselReason"></label>
+                <label>योजनाको नाम: <input type="text" id="dieselPlan"></label>
+                <label>नगर/वडा नं: <input type="text" id="dieselWard"></label>
+            </div>
+            <div class="order-section">
+                <label>आदेश दिनेको नाम (सहि): <input type="text" id="orderBy" required></label>
+            </div>
+            <button type="submit">माग फाराम पेश गर्नुहोस्</button>
+        </form>
+        <div id="message"></div>
+        <div id="approveSection" style="display:none;">
+            <label>माग फाराम नम्बर पासवर्ड: <input type="text" id="approvePass"></label>
+            <button onclick="approveRequest()">स्वीकृत भयो</button>
+        </div>
+    </div>
+    <script>handleFuelTypeChange();</script>
+</body>
+</html>
